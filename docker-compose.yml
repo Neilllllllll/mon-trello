@@ -1,0 +1,76 @@
+name: mon-trello
+
+x-api-environment: &api-environment
+  DATABASE_URL: ${DATABASE_URL:?Définir DATABASE_URL dans .env ou Dokploy}
+
+x-api-build: &api-build
+  context: ./backend
+
+services:
+  migrate:
+    build: *api-build
+    command: ["sh", "-c", "timeout --verbose 60s python -m app.wait_for_database && exec alembic upgrade head"]
+    environment: *api-environment
+    networks:
+      - backend
+      - dokploy
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  api:
+    build: *api-build
+    restart: unless-stopped
+    environment: *api-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "8000"
+    networks:
+      backend:
+        aliases:
+          - mon-trello-api
+      dokploy:
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    networks:
+      - frontend
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+networks:
+  frontend:
+  backend:
+    internal: true
+  dokploy:
+    external: true
+    name: dokploy-network

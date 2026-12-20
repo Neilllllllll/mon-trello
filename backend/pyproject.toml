@@ -1,0 +1,28 @@
+[project]
+name = "mon-trello-api"
+version = "0.1.0"
+description = "API du Kanban personnel Mon Trello"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.168.3",
+  "uvicorn==0.58.0",
+  "SQLAlchemy==2.1.10",
+  "psycopg[binary]==3.3.10",
+  "alembic==1.20.1",
+  "pydantic==2.14.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "httpx2==2.18.1", "ruff==0.17.8", "pip-tools==7.7.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
