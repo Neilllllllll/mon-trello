@@ -23,6 +23,10 @@ L'alternative consistant à servir React depuis FastAPI réduirait le nombre de 
 
 Les opérations d'écriture verrouillent le tableau dans une transaction. Une révision optimiste empêche les écrasements silencieux entre onglets. Les positions des colonnes et des cartes sont des entiers contigus : une réorganisation est linéaire en nombre d'éléments concernés, ce qui convient à une utilisation personnelle et simplifie l'intégrité.
 
+Le frontend réutilise dnd-kit pour le tri au pointeur et au clavier. Un `DragOverlay` conserve la taille et le point de prise des cartes ; une prévisualisation locale déplace la carte entre les listes sans requête pendant le geste. Le dépôt envoie une seule mutation et conserve la prévisualisation pendant l'attente. Une annulation abandonne cet état local ; un échec réaffiche les données du tableau, incluant la version serveur rechargée sur 409. Les cibles des colonnes et des cartes sont distinguées pour éviter les collisions entre tris imbriqués. Le calcul de l'ordre local est linéaire en nombre de cartes et de colonnes, avec une copie des listes concernées.
+
+L'indice d'insertion au pointeur est calculé parmi les cartes actives après retrait de la carte tenue, puis utilisé pour l'aperçu et la requête ; les rectangles masqués en dehors de la zone visible du tableau sont exclus. Le détail des cartes attend la fin d'une mutation pour s'ouvrir. Les lectures et réponses de mutation ne remplacent pas une révision plus récente du même tableau déjà affichée, y compris après navigation.
+
 ## Contrat API commun au frontend et au backend
 
 Préfixe `/api`. Identifiants UUID sous forme de chaînes. Dates/heures de création et modification au format ISO 8601 UTC. Une échéance est une date `YYYY-MM-DD` sans heure.
@@ -36,6 +40,8 @@ Types JSON :
 - `ChecklistItem`: `id` (UUID), `text`, `completed`.
 
 Les collections imbriquées sont triées par position. Le détail inclut les cartes archivées ; leur affichage est contrôlé par l'interface. `card_count` compte les cartes non archivées.
+
+Pour une checklist, l'ordre du tableau JSON fait autorité : l'indice affiché est sa position, de `0` à `N − 1` pour `N` étapes. Le réordonnancement préserve les UUID, textes et états cochés, puis sauvegarde le tableau complet avec les autres champs de la carte. Aucun champ d'indice supplémentaire ni migration n'est nécessaire pour les anciennes checklists.
 
 | Méthode et chemin | Entrée | Réponse |
 | --- | --- | --- |

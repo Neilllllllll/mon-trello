@@ -6,12 +6,16 @@ Gestionnaire Kanban personnel pour organiser des projets d'école, d'entreprise 
 
 - Tableaux classés par catégorie, modification et archivage réversible.
 - Colonnes personnalisables et réordonnables.
-- Cartes avec description, échéance, étiquettes et checklist.
+- Cartes avec description, échéance, étiquettes et checklist réordonnable.
 - Déplacements par glisser-déposer et commandes accessibles au clavier.
 - Recherche, filtres et consultation/restauration des archives.
 - Sauvegarde en base et détection des conflits entre onglets.
 
 **Cette V1 n'a pas d'authentification.** Toute personne pouvant joindre l'application peut consulter et modifier les projets. Utiliser uniquement un accès réseau privé ou restreint jusqu'à l'ajout de l'authentification.
+
+Dans le détail d'une carte, saisir la poignée d'une étape pour la déplacer dans la checklist. Les indices visibles commencent à `0` et suivent l'ordre des étapes ; texte et cases cochées restent associés à leur étape. Cliquer sur **Enregistrer la carte** pour sauvegarder cet ordre. Au clavier : placer le focus sur la poignée, appuyer sur Espace, utiliser les flèches puis Espace pour déposer, ou Échap pour annuler.
+
+Les cartes utilisent aussi une poignée. Un aperçu suit le pointeur et indique leur destination, y compris pendant le défilement. Le dépôt sauvegarde une seule fois ; Échap ou un dépôt hors du tableau annule le geste. En cas d'erreur, le tableau revient à l'état enregistré, ou recharge la version serveur en cas de conflit entre onglets.
 
 ## Démarrage avec Docker Compose
 
@@ -98,14 +102,20 @@ npm run test
 npm run build
 ```
 
-Pour les tests navigateur contre une instance locale isolée, initialement vide :
+Pour les tests navigateur contre une instance locale isolée utilisant PostgreSQL, initialement vide :
 
 ```bash
 npx playwright install chromium
 E2E_BASE_URL=http://127.0.0.1:8080 npm run test:e2e
 ```
 
-Ne pas pointer ces tests vers une instance contenant de vrais projets : ils créent et modifient des données synthétiques. Leurs données sont conservées dans l'instance de test pour faciliter le diagnostic.
+Ne pas pointer ces tests vers une instance contenant de vrais projets : ils créent et modifient des données synthétiques. Leurs données sont conservées dans l'instance de test pour faciliter le diagnostic. Le scénario d'écritures concurrentes vérifie les verrous PostgreSQL ; il ne s'applique pas au développement SQLite.
+
+Les régressions de glisser-déposer peuvent aussi s'exécuter avec Vite seul (`npm run dev -- --host 127.0.0.1`) : ce fichier intercepte l'API avec des données synthétiques en mémoire et ne nécessite aucune base.
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:5173 npm run test:e2e -- drag-interactions.spec.ts
+```
 
 ## Structure
 

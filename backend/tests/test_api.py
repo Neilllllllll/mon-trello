@@ -215,6 +215,21 @@ def test_duplicate_checklist_ids_are_rejected(client):
     assert response.status_code == 422
 
 
+def test_checklist_order_and_states_survive_reordering_and_reload(client):
+    board = create_board(client)
+    steps = [
+        {"id": str(uuid4()), "text": "Préparer un exemple", "completed": False},
+        {"id": str(uuid4()), "text": "Relire la synthèse", "completed": True},
+        {"id": str(uuid4()), "text": "Finaliser le test", "completed": False},
+    ]
+    board = add_card(client, board, "Carte synthétique", checklist=steps)
+    card_id = board["columns"][0]["cards"][0]["id"]
+    reordered = [steps[2], steps[0], steps[1]]
+    board = mutate(client, "patch", board, f"/cards/{card_id}", checklist=reordered)
+    reloaded = client.get(f"/api/boards/{board['id']}").json()
+    assert reloaded["columns"][0]["cards"][0]["checklist"] == reordered
+
+
 def test_card_move_forward_backward_and_across_columns(client):
     board = create_board(client)
     for title in ["A", "B", "C"]:

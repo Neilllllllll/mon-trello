@@ -1,11 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { Archive, CalendarDays, Check, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { Archive, CalendarDays, Check, Plus, RotateCcw } from 'lucide-react'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog'
 import { Input } from './ui/input'
 import { Label } from './ui/label'
 import { Textarea } from './ui/textarea'
 import { ErrorAlert } from './feedback'
+import { ChecklistEditor } from './checklist-editor'
 import { messageOf } from '@/lib/api'
 import { categories, type BoardSummary, type BoardInput, type Category, type Card, type CardInput, type Column } from '@/lib/types'
 
@@ -70,6 +71,7 @@ export function CardEditor({ initial, columns, initialColumnId, readOnly, onSave
   const [labelText, setLabelText] = useState(initial?.labels.join(', ') ?? '')
   const [columnId, setColumnId] = useState(initialColumnId)
   const [itemText, setItemText] = useState('')
+  const [checklistDragging, setChecklistDragging] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const disabled = busy || readOnly || !!initial?.archived
@@ -93,7 +95,7 @@ export function CardEditor({ initial, columns, initialColumnId, readOnly, onSave
     if (!itemText.trim() || draft.checklist.length >= 100) return
     setDraft({ ...draft, checklist: [...draft.checklist, { id: checklistId(), text: itemText.trim(), completed: false }] }); setItemText('')
   }
-  return <EditorDialog title={initial ? 'Détail de la carte' : 'Nouvelle carte'} description={initial?.archived ? 'Cette carte est archivée. Restaurez-la pour la modifier.' : readOnly ? 'Restaurez le projet pour modifier ses cartes.' : 'Les petits pas font avancer les grands projets.'} onClose={onClose} busy={busy}>
+  return <EditorDialog title={initial ? 'Détail de la carte' : 'Nouvelle carte'} description={initial?.archived ? 'Cette carte est archivée. Restaurez-la pour la modifier.' : readOnly ? 'Restaurez le projet pour modifier ses cartes.' : 'Les petits pas font avancer les grands projets.'} onClose={onClose} busy={busy || checklistDragging}>
     <form className="editor-form card-editor" onSubmit={submit}>
       <Field id="card-title" label="Titre de la carte"><Input id="card-title" value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} maxLength={200} required autoFocus disabled={disabled} /></Field>
       <Field id="card-description" label="Description"><Textarea id="card-description" value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} placeholder="Ajoutez du contexte, des idées, des liens…" rows={4} maxLength={20000} disabled={disabled} /></Field>
@@ -103,7 +105,7 @@ export function CardEditor({ initial, columns, initialColumnId, readOnly, onSave
       <Field id="card-labels" label="Étiquettes"><Input id="card-labels" value={labelText} onChange={event => setLabelText(event.target.value)} placeholder="Ex. Important, Design, À relire" maxLength={340} disabled={disabled} /><small>Séparez les étiquettes par des virgules · 10 maximum</small></Field>
       <div className="checklist-heading"><Label>Checklist</Label><span>{completed}/{draft.checklist.length}</span></div>
       {draft.checklist.length > 0 && <div className="progress-track"><div style={{ width: `${completed / draft.checklist.length * 100}%` }} /></div>}
-      <div className="checklist-items">{draft.checklist.map((item, index) => <div className="checklist-item" key={item.id}><input type="checkbox" aria-label={`Terminer l’étape ${index + 1}`} checked={item.completed} onChange={event => setDraft({ ...draft, checklist: draft.checklist.map(i => i.id === item.id ? { ...i, completed: event.target.checked } : i) })} disabled={disabled} /><Input aria-label={`Étape ${index + 1}`} value={item.text} maxLength={300} onChange={event => setDraft({ ...draft, checklist: draft.checklist.map(i => i.id === item.id ? { ...i, text: event.target.value } : i) })} className={item.completed ? 'completed-item' : ''} disabled={disabled} /><Button type="button" size="icon" variant="ghost" aria-label={`Supprimer l’étape ${index + 1}`} onClick={() => setDraft({ ...draft, checklist: draft.checklist.filter(i => i.id !== item.id) })} disabled={disabled}><Trash2 size={15} /></Button></div>)}</div>
+      <ChecklistEditor items={draft.checklist} disabled={disabled} onChange={checklist => setDraft({ ...draft, checklist })} onDragStateChange={setChecklistDragging} />
       {!disabled && draft.checklist.length < 100 && <div className="checklist-item"><Input aria-label="Nouvelle étape" placeholder="Ajouter une étape…" maxLength={300} value={itemText} onChange={event => setItemText(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addItem() } }} /><Button type="button" size="icon" variant="outline" aria-label="Ajouter l’étape" disabled={!itemText.trim()} onClick={addItem}><Plus size={16} /></Button></div>}
       {error && <ErrorAlert message={error} />}
       <div className="card-editor-footer">{initial && !readOnly && <Button type="button" variant="ghost" onClick={() => execute(onArchive)} disabled={busy || !!dirty}>{initial.archived ? <RotateCcw size={16} /> : <Archive size={16} />}{initial.archived ? 'Restaurer la carte' : 'Archiver la carte'}</Button>}

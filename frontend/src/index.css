@@ -244,6 +244,8 @@ select { background: var(--card); border: 1px solid var(--input); border-radius:
 [data-slot="button"].add-card { width: 100%; justify-content: flex-start; color: var(--muted-foreground); font-size: 10px; margin-top: 7px; padding: 6px; background: transparent; }
 [data-slot="button"].add-column { flex: 0 0 190px; justify-content: flex-start; font-size: 11px; color: var(--muted-foreground); border: 1px dashed var(--border); background: var(--muted); height: 45px; }
 .dragging { opacity: .65; z-index: 10; box-shadow: 0 8px 20px rgb(0 0 0 / 45%); }
+.kanban-card.card-placeholder { opacity: .25; box-shadow: none; }
+.card-drag-overlay { border-color: var(--primary); box-shadow: 0 10px 24px rgb(0 0 0 / 45%); pointer-events: none; cursor: grabbing; overflow: hidden; }
 .notice { display: flex; align-items: center; gap: 10px; background: var(--warning-soft); color: var(--warning); padding: 13px 15px; border-radius: 7px; font-size: 12px; margin-bottom: 20px; }
 .danger-text { color: var(--destructive); }
 .editor-dialog { max-height: 90dvh; overflow-y: auto; width: calc(100vw - 32px); }
@@ -264,6 +266,12 @@ select { background: var(--card); border: 1px solid var(--input); border-radius:
 .checklist-items { display: flex; flex-direction: column; gap: 8px; margin-top: -6px; }
 .checklist-items:empty { display: none; }
 .checklist-item { display: flex; align-items: center; gap: 8px; }
+.checklist-grip { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 18px; padding: 2px 0; background: transparent; color: var(--muted-foreground); cursor: grab; touch-action: none; }
+.checklist-grip:active { cursor: grabbing; }
+.checklist-grip:disabled { opacity: .4; cursor: default; }
+.checklist-index { min-width: 16px; flex-shrink: 0; color: var(--muted-foreground); font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; }
+.checklist-drag-overlay { background: var(--card); border-radius: 6px; box-shadow: 0 8px 20px rgb(0 0 0 / 45%); pointer-events: none; }
+.checklist-drag-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
 .checklist-item input[type="checkbox"] { accent-color: var(--success); width: 15px; height: 15px; flex-shrink: 0; }
 .checklist-item input:not([type="checkbox"]) { flex: 1; min-width: 0; }
 .checklist-item [data-slot="button"] { height: 31px; width: 31px; padding: 4px; flex-shrink: 0; color: var(--muted-foreground); }

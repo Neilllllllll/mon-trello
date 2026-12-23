@@ -32,6 +32,13 @@ export default function App() {
   const [reloadToken, setReloadToken] = useState(0)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const receive = useCallback((updated: BoardDetail) => {
+    if (selectedRef.current === updated.id) setBoard(current => current?.id === updated.id && current.revision > updated.revision ? current : updated)
+    setBoards(current => {
+      if (current.some(item => item.id === updated.id && item.revision > updated.revision)) return current
+      return updated.archived === archived ? [updated, ...current.filter(item => item.id !== updated.id)].sort((a, b) => b.updated_at.localeCompare(a.updated_at)) : current.filter(item => item.id !== updated.id)
+    })
+  }, [archived])
   function setSelectedId(id: string | null) {
     selectedRef.current = id
     setEditor(null)
@@ -65,14 +72,10 @@ export default function App() {
     if (!selectedId) { setBoard(null); return }
     const controller = new AbortController()
     setBoardLoading(true); setBoardError(''); setBoard(null)
-    api<BoardDetail>(`/boards/${selectedId}`, 'GET', undefined, controller.signal).then(value => { if (!controller.signal.aborted && selectedRef.current === value.id) setBoard(value) }).catch(error => { if (!controller.signal.aborted) setBoardError(messageOf(error)) }).finally(() => { if (!controller.signal.aborted) setBoardLoading(false) })
+    api<BoardDetail>(`/boards/${selectedId}`, 'GET', undefined, controller.signal).then(value => { if (!controller.signal.aborted && selectedRef.current === value.id) receive(value) }).catch(error => { if (!controller.signal.aborted) setBoardError(messageOf(error)) }).finally(() => { if (!controller.signal.aborted) setBoardLoading(false) })
     return () => controller.abort()
-  }, [selectedId])
+  }, [selectedId, receive])
   useEffect(() => { if (notice) { const timer = setTimeout(() => setNotice(''), 3500); return () => clearTimeout(timer) } }, [notice])
-  const receive = useCallback((updated: BoardDetail) => {
-    if (selectedRef.current === updated.id) setBoard(current => current?.id === updated.id ? updated : current)
-    setBoards(current => updated.archived === archived ? [updated, ...current.filter(item => item.id !== updated.id)].sort((a, b) => b.updated_at.localeCompare(a.updated_at)) : current.filter(item => item.id !== updated.id))
-  }, [archived])
   const mutate: Mutate = async (path, method, input) => {
     if (!board || lock.current) throw new Error('Une opération est déjà en cours. Réessayez dans un instant.')
     lock.current = true; setBusy(true)
